@@ -5,7 +5,6 @@ name: CyberHolo Portal SEO & Availability
   workflow_dispatch: {}
 permissions:
   contents: write
-
 jobs:
   check-and-submit-indexnow:
     runs-on: ubuntu-latest
@@ -19,40 +18,16 @@ jobs:
           code=$(curl -s -o /tmp/portal.html -w '%{http_code}' --max-time 25 "https://zhaoyewei.github.io/cyberholo-portal/")
           echo "Fixed portal HTTP status: $code"
           echo "## CyberHolo Portal Check" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Time (UTC): $(date -u +'%Y-%m-%d %H:%M:%S')" >> "$GITHUB_STEP_SUMMARY"
           echo "- Fixed portal HTTP status: **$code**" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$code" != "200" ]; then
-            echo "Portal returned non-200 status!"
-            exit 1
-          fi
+          test "$code" = "200"
 
-      - name: Submit sitemap URLs to Bing IndexNow
+      - name: Submit URL to Bing IndexNow
         run: |
-          KEY_FILE="704fccb4cf8c3a56d08c9f6ede4c2709.txt"
-          if [ -n "$KEY_FILE" ]; then
-            KEY=$(cat "$KEY_FILE" | tr -d '[:space:]')
-          else
-            KEY="cyberholoindexnow2026key"
-          fi
-          cat > /tmp/indexnow.json <<EOF
-          {
-            "host": "zhaoyewei.github.io",
-            "key": "$KEY",
-            "keyLocation": "https://zhaoyewei.github.io/cyberholo-portal/${KEY}.txt",
-            "urlList": [
-              "https://zhaoyewei.github.io/cyberholo-portal/"
-            ]
-          }
-EOF
-          # If keyLocation file doesn't exist in repo root, skip invalid keyLocation by using standard key from existing sitemap submission
-          KEY_FILE_CHECK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://zhaoyewei.github.io/cyberholo-portal/$(basename "$KEY_FILE" .txt).txt")
-          if [ "$KEY_FILE_CHECK" != "200" ]; then
-            echo "Key file not found online, skipping remote submit gracefully."
-            exit 0
-          fi
+          KEY="704fccb4cf8c3a56d08c9f6ede4c2709"
+          printf '{"host":"zhaoyewei.github.io","key":"%s","keyLocation":"https://zhaoyewei.github.io/cyberholo-portal/%s.txt","urlList":["https://zhaoyewei.github.io/cyberholo-portal/"]}' "$KEY" "$KEY" > /tmp/indexnow.json
           status=$(curl -s -o /tmp/in_resp.txt -w '%{http_code}' -H 'Content-Type: application/json; charset=utf-8' --data-binary @/tmp/indexnow.json 'https://api.indexnow.org/indexnow')
           echo "IndexNow HTTP status: $status"
-          echo "- IndexNow submission status: **$status**" >> "$GITHUB_STEP_SUMMARY"
+          echo "- IndexNow submission HTTP status: **$status**" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Refresh sitemap lastmod once per day
         run: |
