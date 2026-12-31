@@ -1,6 +1,6 @@
 name: CyberHolo Portal SEO & Availability
 
-on:
+'on':
   schedule:
     - cron: '23 */2 * * *'
   workflow_dispatch:
